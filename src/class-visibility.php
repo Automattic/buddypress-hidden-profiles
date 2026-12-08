@@ -46,6 +46,22 @@ class Visibility {
 		add_filter( 'bp_rest_attachments_member_avatar_get_item_permissions_check', array( $this, 'rest_hide_member' ), 10, 2 );
 		add_filter( 'bp_rest_attachments_member_cover_get_item_permissions_check', array( $this, 'rest_hide_member' ), 10, 2 );
 		add_filter( 'bp_rest_xprofile_data_get_item_permissions_check', array( $this, 'rest_hide_member' ), 10, 2 );
+
+		// Routes about something else that take a member to report on in 'user_id',
+		// where 'id', if any, names the field, group or site rather than the member.
+		$user_id_routes = array(
+			'xprofile_fields_get_items',
+			'xprofile_fields_get_item',
+			'xprofile_field_groups_get_items',
+			'xprofile_field_groups_get_item',
+			'groups_get_items',
+			'friends_get_items',
+			'blogs_get_items',
+		);
+		foreach ( $user_id_routes as $route ) {
+			add_filter( "bp_rest_{$route}_permissions_check", array( $this, 'rest_hide_member_by_user_id' ), 10, 2 );
+		}
+
 		add_action( 'bp_pre_user_query_construct', array( $this, 'exclude_hidden_from_unfiltered_lists' ), 20 );
 	}
 
@@ -167,7 +183,32 @@ class Visibility {
 		// a query parameter of the same name overrides the route's value.
 		$param = array_key_exists( 'user_id', $request->get_url_params() ) ? 'user_id' : 'id';
 
-		if ( true !== $retval || $this->hidden_users->current_user_can_view( (int) $request->get_param( $param ) ) ) {
+		return $this->rest_hide_user( $retval, (int) $request->get_param( $param ) );
+	}
+
+	/**
+	 * Respond to REST requests about a hidden member as if they don't exist.
+	 *
+	 * For routes that name the member only in 'user_id', such as a profile field
+	 * with that member's value or the groups that member belongs to.
+	 *
+	 * @param true|\WP_Error   $retval  The permission check result so far.
+	 * @param \WP_REST_Request $request The REST request.
+	 * @return true|\WP_Error The permission check result.
+	 */
+	public function rest_hide_member_by_user_id( $retval, $request ) {
+		return $this->rest_hide_user( $retval, (int) $request->get_param( 'user_id' ) );
+	}
+
+	/**
+	 * Fail a REST permission check if the current user may not see a member.
+	 *
+	 * @param true|\WP_Error $retval  The permission check result so far.
+	 * @param int            $user_id The member the request is about. 0 for none.
+	 * @return true|\WP_Error The permission check result.
+	 */
+	private function rest_hide_user( $retval, int $user_id ) {
+		if ( true !== $retval || ! $user_id || $this->hidden_users->current_user_can_view( $user_id ) ) {
 			return $retval;
 		}
 
