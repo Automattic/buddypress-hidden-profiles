@@ -92,6 +92,90 @@ final class RestApiTest extends TestCase {
 	}
 
 	/**
+	 * REST routes about something else that report on the member named in 'user_id'.
+	 *
+	 * @return array<string, array{string, array}>
+	 */
+	public static function data_rest_user_id_routes(): array {
+		$field_data = array( 'fetch_field_data' => true );
+		$group_data = array(
+			'fetch_fields'     => true,
+			'fetch_field_data' => true,
+		);
+
+		return array(
+			'profile fields'       => array( '/xprofile/fields', $field_data ),
+			'profile field'        => array( '/xprofile/fields/1', $field_data ),
+			'profile field groups' => array( '/xprofile/groups', $group_data ),
+			'profile field group'  => array( '/xprofile/groups/1', $group_data ),
+			'groups'               => array( '/groups', array() ),
+			'friends'              => array( '/friends', array() ),
+			'sites'                => array( '/blogs', array() ),
+		);
+	}
+
+	/**
+	 * @dataProvider data_rest_user_id_routes
+	 *
+	 * @param string $route  Route.
+	 * @param array  $params Other query parameters.
+	 */
+	public function test_rest_user_id_routes_treat_a_hidden_member_as_missing( string $route, array $params ): void {
+		$this->sign_in_for( $route );
+		$this->hide( $this->member_id );
+		xprofile_set_field_data( 1, $this->member_id, 'Hidden Member' );
+
+		$response = $this->rest_get( $route, $params + array( 'user_id' => $this->member_id ) );
+
+		$this->assertSame( 404, $response->get_status() );
+		$this->assertSame( 'bp_rest_member_invalid_id', $response->get_data()['code'] );
+	}
+
+	/**
+	 * @dataProvider data_rest_user_id_routes
+	 *
+	 * @param string $route  Route.
+	 * @param array  $params Other query parameters.
+	 */
+	public function test_rest_user_id_routes_still_serve_visible_members( string $route, array $params ): void {
+		$this->sign_in_for( $route );
+		$this->hide( $this->member_id );
+
+		$this->assertSame( 200, $this->rest_get( $route, $params + array( 'user_id' => $this->admin_id ) )->get_status() );
+	}
+
+	public function test_rest_profile_fields_show_a_hidden_member_to_themselves(): void {
+		$this->hide( $this->member_id );
+		xprofile_set_field_data( 1, $this->member_id, 'Hidden Member' );
+		wp_set_current_user( $this->member_id );
+
+		$response = $this->rest_get(
+			'/xprofile/fields/1',
+			array(
+				'user_id'          => $this->member_id,
+				'fetch_field_data' => true,
+			)
+		);
+
+		$this->assertSame( 'Hidden Member', $response->get_data()[0]['data']['value']['raw'] );
+	}
+
+	/**
+	 * Sign in as an unrelated member where the route needs it, and skip routes
+	 * BuddyPress only registers on multisite.
+	 *
+	 * @param string $route Route.
+	 */
+	private function sign_in_for( string $route ): void {
+		if ( '/blogs' === $route && ! is_multisite() ) {
+			$this->markTestSkipped( 'BuddyPress only registers the sites route on multisite.' );
+		}
+		if ( '/friends' === $route ) {
+			wp_set_current_user( $this->create_active_member() );
+		}
+	}
+
+	/**
 	 * Requests where the query string names a different member from the route.
 	 *
 	 * @return array<string, array{string, string, bool}>
