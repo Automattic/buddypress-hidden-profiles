@@ -10,7 +10,7 @@
  * @wordpress-plugin
  * Plugin Name:       BuddyPress Hidden Profiles
  * Description:       Allows site admins to mark BuddyPress user profiles as hidden, excluding them from appearing in directories, searches, and making their profile pages return a 404 for non-admins.
- * Version:           1.2.0
+ * Version:           1.2.1
  * Requires at least: 6.6
  * Requires PHP:      8.2
  * Author:            WordPress VIP
@@ -30,6 +30,9 @@ defined( 'ABSPATH' ) || exit;
  *     wp user meta update 1 profile_visibility hidden
  */
 
+require_once __DIR__ . '/src/class-hidden-users.php';
+require_once __DIR__ . '/src/class-visibility.php';
+require_once __DIR__ . '/src/class-profile-setting.php';
 require_once __DIR__ . '/src/class-buddypress-hidden-profiles.php';
 
 \add_action(

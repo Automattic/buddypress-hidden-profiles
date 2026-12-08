@@ -42,7 +42,12 @@ jobs:
           # Check lowest supported WP version, with the lowest supported PHP.
           - wordpress: '6.6'
             php: '8.2'
-          # Check latest WP with the latest PHP.
+          # The WP version in the readme's "Tested up to", with the latest PHP.
+          - wordpress: '7.1'
+            php: '8.5'
+          # Check latest WP with the latest PHP. Held on 8.5 until BuddyPress
+          # releases its fix for BP_Nouveau_Customizer_Group_Nav, whose
+          # constructor returns a WP_Error, which PHP 8.6 deprecates.
           - wordpress: 'master'
             php: '8.5'
 
@@ -60,7 +65,7 @@ jobs:
           persist-credentials: false
 
       - name: Setup Node.js
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 'lts/*'
           cache: npm
@@ -69,7 +74,7 @@ jobs:
         run: npm ci
 
       - name: Setup PHP ${{ matrix.php }}
-        uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # 2.37.2
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: ${{ matrix.php }}
           coverage: none

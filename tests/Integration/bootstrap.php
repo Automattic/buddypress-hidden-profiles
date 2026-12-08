@@ -35,6 +35,7 @@ require_once "{$_tests_dir}/includes/functions.php";
 		(array) $components,
 		array(
 			'activity' => 1,
+			'blogs'    => 1,
 			'friends'  => 1,
 			'groups'   => 1,
 			'xprofile' => 1,

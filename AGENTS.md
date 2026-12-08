@@ -16,7 +16,11 @@ Lets site admins hide BuddyPress member profiles from non-admins: hidden members
 | **Requires** | BuddyPress or BuddyBoss Platform |
 | **Distribution** | GitHub releases only; not on WordPress.org |
 
-All logic lives in one class, `BuddyPress_Hidden_Profiles` in `src/`, instantiated on `bp_loaded`.
+`BuddyPress_Hidden_Profiles` is the entry point: on `bp_loaded` it wires up three classes in `src/`:
+
+- **`Hidden_Users`**: who is hidden, who may see them, and the cache.
+- **`Visibility`**: the BuddyPress hooks that keep hidden users out of profile pages, member lists and the REST API. Reads everything from `Hidden_Users`.
+- **`Profile_Setting`**: the admin checkbox on profile screens.
 
 Do not rename these without a migration, because they are stored data or public API:
 
@@ -37,20 +41,17 @@ npx wp-env start             # WordPress with BuddyPress active
 
 ## Conventions
 
-Follow the standards in `~/code/plugin-standards/`. Key points:
+See `CONTRIBUTING.md` for setup, checks and the contribution workflow. Key points:
 
-- **Commits**: Use the `/commit` skill. Commits must be signed.
-- **PRs**: Use the `/pr` skill and target `develop`. On every PR, set:
-  - a milestone (the next version if one exists, otherwise `Next`)
-  - a label from the standard set in `LABELS.md` (`type: ...`)
-  - the assignee `GaryJones`
-- **Linear**: Work is tracked in the `VIPPLUG` team, with the `Plugin` label `BuddyPress Hidden Profiles`. Link a PR to its issue with `Fixes VIPPLUG-123` in the description.
-- **Tests**: Integration tests only, in `tests/Integration/`, extending `Yoast\WPTestUtils\WPIntegration\TestCase`. There is no unit suite, because the plugin is thin glue around WordPress and BuddyPress.
-- **i18n**: User-facing strings use the `buddypress-hidden-profiles` text domain.
+- **Commits**: Every commit must be signed; `develop` and `main` reject unsigned commits. Use a [Conventional Commits](https://www.conventionalcommits.org/) prefix (`fix:`, `feat:`, `test:`, `docs:`, `ci:`, `chore:` and so on) with an imperative subject of about 50 characters, and a body that explains why the change was needed rather than what changed. One concern per commit.
+- **PRs**: Open against `develop`. The title describes the outcome in sentence case, without a conventional commit prefix. The description explains the problem first, then how the PR solves it. PRs land as merge commits (squash and rebase merging are disabled), so every commit message reaches `develop` as written.
+- **Tests**: Integration tests only, in `tests/Integration/`, one file per feature, extending the shared `TestCase` there for its fixtures. There is no unit suite, because the plugin is thin glue around WordPress and BuddyPress.
+- **Code style**: WordPress VIP coding standards via PHPCS, configured in `.phpcs.xml.dist`. Tabs for indentation.
+- **i18n**: All user-facing strings must use the `buddypress-hidden-profiles` text domain.
 
 ## Common Pitfalls
 
 - **The wp-env BuddyPress URL**: wp-env names a plugin's directory after its ZIP file, and the test bootstrap requires `plugins/buddypress/bp-loader.php`. Keep the URL ending in `buddypress.zip`.
 - **Clearing the cache**: anything that changes who is hidden must clear `bp_hidden_user_ids`, or directories keep showing stale results for up to a day. Changes to the `profile_visibility` meta clear it already.
-- **One source of truth**: member lists and `is_hidden()` both read `get_hidden_user_ids()`. Keep it that way, or a user can be missing from lists while their profile still loads.
+- **One source of truth**: member lists and `is_hidden()` both read `Hidden_Users::get_hidden_user_ids()`. Keep it that way, or a user can be missing from lists while their profile still loads.
 - **Release ZIP contents**: the release workflow builds the ZIP with `rsync --exclude-from=.distignore`. Add new development-only files to both `.distignore` and `.gitattributes`.
